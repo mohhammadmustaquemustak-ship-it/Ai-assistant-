@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Horu AI</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --bg-gradient: linear-gradient(135deg, #050a1f 0%, #0a1931 50%, #00102a 100%);
+            --neon-blue: #00d4ff;
+            --glass-bg: rgba(16, 25, 43, 0.65);
+            --glass-border: rgba(0, 212, 255, 0.15);
+            --text-main: #ffffff;
+            --text-muted: #a0aec0;
+            --user-bubble: linear-gradient(135deg, #0052d4, #4364f7, #6fb1fc);
+            --ai-bubble: rgba(25, 35, 55, 0.8);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background: var(--bg-gradient);
+            color: var(--text-main);
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* Glassmorphism Utility */
+        .glass {
+            background: var(--glass-bg);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--glass-border);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+        }
+
+        /* App Container */
+        #app {
+            width: 100%;
+            max-width: 500px;
+            height: 100%;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Notifications */
+        #status-bar {
+            position: absolute;
+            top: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #ff4757;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 12px;
+            z-index: 100;
+            display: none;
+            transition: opacity 0.3s ease;
+        }
+
+        /* --- LOGIN SCREEN --- */
+        #login-screen {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            z-index: 50;
+            background: var(--bg-gradient);
+        }
+
+        .login-card {
+            width: 90%;
+            padding: 40px 20px;
+            border-radius: 24px;
+            text-align: center;
+            animation: fadeIn 0.8s ease;
+        }
+
+        .login-card h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            color: var(--neon-blue);
+            text-shadow: 0 0 10px rgba(0, 212, 255, 0.5);
+        }
+
+        .login-card p {
+            color: var(--text-muted);
+            margin-bottom: 30px;
+        }
+
+        #username-input {
+            width: 100%;
+            padding: 15px 20px;
+            border-radius: 12px;
+            border: 1px solid var(--glass-border);
+            background: rgba(0, 0, 0, 0.2);
+            color: white;
+            font-size: 16px;
+            outline: none;
+            margin-bottom: 20px;
+            transition: all 0.3s ease;
+        }
+
+        #username-input:focus {
+            border-color: var(--neon-blue);
+            box-shadow: 0 0 15px rgba(0, 212, 255, 0.2);
+        }
+
+        #login-btn {
+            width: 100%;
+            padding: 15px;
+            border-radius: 12px;
+            border: none;
+            background: var(--neon-blue);
+            color: #000;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 0 15px rgba(0, 212, 255, 0.4);
+            transition: transform 0.2s;
+        }
+
+        #login-btn:active {
+            transform: scale(0.98);
+        }
+
+        /* --- CHAT SCREEN --- */
+        #chat-screen {
+            display: none;
+            flex-direction: column;
+            height: 100%;
+            width: 100%;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 20px;
+            border-bottom: 1px solid var(--glass-border);
+            z-index: 10;
+        }
+
+        .logo {
+            font-size: 1.2rem;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .donate-btn {
+            background: rgba(255, 71, 87, 0.1);
+            color: #ff4757;
+            border: 1px solid rgba(255, 71, 87, 0.3);
+            padding: 8px 15px;
+            border-radius: 20px;
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+
+        .donate-btn:active {
+            background: rgba(255, 71, 87, 0.2);
+        }
+
+        /* Chat Area */
+        #chat-box {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            scroll-behavior: smooth;
+        }
+
+        /* Hide scrollbar */
+        #chat-box::-webkit-scrollbar { display: none; }
+
+        .message {
+            max-width: 80%;
+            padding: 12px 16px;
+            border-radius: 20px;
+            font-size: 15px;
+            line-height: 1.4;
+            animation: slideUp 0.3s ease;
+            word-wrap: break-word;
+        }
+
+        .user-msg {
+            align-self: flex-end;
+            background: var(--user-bubble);
+            border-bottom-right-radius: 4px;
+            box-shadow: 0 4px 15px rgba(0, 82, 212, 0.3);
+        }
+
+        .ai-msg {
+            align-self: flex-start;
+            background: var(--ai-bubble);
+            border: 1px solid var(--glass-border);
+            border-bottom-left-radius: 4px;
+        }
+
+        /* Typing Indicator */
+        .typing-indicator {
+            align-self: flex-start;
+            background: var(--ai-bubble);
+            padding: 12px 16px;
+            border-radius: 20px;
+            border-bottom-left-radius: 4px;
+            display: flex;
+            gap: 5px;
+            align-items: center;
+            display: none;
+        }
+
+        .dot {
+            width: 6px;
+            height: 6px;
+            background: var(--text-muted);
+            border-radius: 50%;
+            animation: bounce 1.4s infinite ease-in-out both;
+        }
+
+        .dot:nth-child(1) { animation-delay: -0.32s; }
+        .dot:nth-child(2) { animation-delay: -0.16s; }
+
+        /* Input Area */
+        footer {
+            padding: 15px;
+            background: rgba(5, 10, 31, 0.8);
+            border-top: 1px solid var(--glass-border);
+            z-index: 10;
+        }
+
+        .input-wrapper {
+            display: flex;
+            align-items: center;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--glass-border);
+            border-radius: 30px;
+            padding: 5px;
+            transition: all 0.3s ease;
+        }
+
+        .input-wrapper:focus-within {
+            border-color: var(--neon-blue);
+            box-shadow: 0 0 15px rgba(0, 212, 255, 0.1);
+        }
+
+        #chat-input {
+            flex: 1;
+            background: transparent;
+            border: none;
+            color: white;
+            padding: 10px 15px;
+            font-size: 15px;
+            outline: none;
+        }
+
+        .icon-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 18px;
+            transition: all 0.3s ease;
+        }
+
+        #mic-btn.recording {
+            color: #ff4757;
+            animation: pulse 1.5s infinite;
+        }
+
+        #send-btn {
+            color: var(--neon-blue);
+            background: rgba(0, 212, 255, 0.1);
+            margin-left: 5px;
+        }
+
+        /* Animations */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes bounce {
+            0%, 80%, 100% { transform: scale(0); }
+            40% { transform: scale(1); }
+        }
+
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(255, 71, 87, 0.4); }
+            70% { box-shadow: 0 0 0 10px rgba(255, 71, 87, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(255, 71, 87, 0); }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="app">
+        <div id="status-bar">You are offline</div>
+
+        <div id="login-screen">
+            <div class="login-card glass">
+                <h1>Horu AI 🤖</h1>
+                <p>Your futuristic digital assistant</p>
+                <input type="text" id="username-input" placeholder="Enter your name" autocomplete="off">
+                <button id="login-btn">Get Started</button>
+            </div>
+        </div>
+
+        <div id="chat-screen" class="glass">
+            <header>
+                <div class="logo">
+                    Horu AI 🤖
+                </div>
+                <a href="upi://pay?pa=yourupiid@bank&pn=HoruAI&cu=INR" class="donate-btn">
+                    <i class="fa-solid fa-heart"></i> Donate
+                </a>
+            </header>
+
+            <div id="chat-box">
+                </div>
+            
+            <div class="typing-indicator" id="typing-indicator">
+                <div class="dot"></div>
+                <div class="dot"></div>
+                <div class="dot"></div>
+            </div>
+
+            <footer>
+                <div class="input-wrapper">
+                    <button id="mic-btn" class="icon-btn"><i class="fa-solid fa-microphone"></i></button>
+                    <input type="text" id="chat-input" placeholder="Message Horu AI..." autocomplete="off">
+                    <button id="send-btn" class="icon-btn"><i class="fa-solid fa-paper-plane"></i></button>
+                </div>
+            </footer>
+        </div>
+    </div>
+
+    <audio id="send-sound" preload="auto">
+        <source src="data:audio/mp3;base64,//NExAAAAANIAAAAAExBTUUzLjEwMKqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq" type="audio/mpeg">
+    </audio>
+
+    <script>
+        // --- CONSTANTS & STATE ---
+        const API_KEY = 'YOUR_API_KEY_HERE'; // Add your chosen AI API key here
+        let userName = '';
+        let chatHistory = [];
+        let isRecording = false;
+
+        // --- DOM ELEMENTS ---
+        const loginScreen = document.getElementById('login-screen');
+        const chatScreen = document.getElementById('chat-screen');
+        const usernameInput = document.getElementById('username-input');
+        const loginBtn = document.getElementById('login-btn');
+        const chatBox = document.getElementById('chat-box');
+        const chatInput = document.getElementById('chat-input');
+        const sendBtn = document.getElementById('send-btn');
+        const micBtn = document.getElementById('mic-btn');
+        const typingIndicator = document.getElementById('typing-indicator');
+        const statusBar = document.getElementById('status-bar');
+        const sendSound = document.getElementById('send-sound');
+
+        // --- INITIALIZATION ---
+        window.onload = () => {
+            checkNetwork();
+            const storedName = localStorage.getItem('horu_username');
+            if (storedName) {
+                userName = storedName;
+                loadChatHistory();
+                showChatScreen();
+            }
+        };
+
+        // --- NETWORK DETECTION ---
+        window.addEventListener('online', checkNetwork);
+        window.addEventListener('offline', checkNetwork);
+
+        function checkNetwork() {
+            if (!navigator.onLine) {
+                statusBar.style.display = 'block';
+                statusBar.innerText = 'You are offline';
+                statusBar.style.background = '#ff4757';
+            } else {
+                statusBar.style.display = 'none';
+            }
+        }
+
+        // --- LOGIN LOGIC ---
+        loginBtn.addEventListener('click', handleLogin);
+        usernameInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') handleLogin();
+        });
+
+        function handleLogin() {
+            const name = usernameInput.value.trim();
+            if (name) {
+                userName = name;
+                localStorage.setItem('horu_username', userName);
+                showChatScreen();
+                
+                // Welcome message if new
+                if (chatHistory.length === 0) {
+                    setTimeout(() => {
+                        appendMessage('ai', `Hello ${userName}! I'm Horu AI. How can I assist you today?`);
+                    }, 500);
+                }
+            }
+        }
+
+        function showChatScreen() {
+            loginScreen.style.display = 'none';
+            chatScreen.style.display = 'flex';
+            scrollToBottom();
+        }
+
+        // --- CHAT LOGIC ---
+        sendBtn.addEventListener('click', sendMessage);
+        chatInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') sendMessage();
+        });
+
+        function sendMessage() {
+            const text = chatInput.value.trim();
+            if (!text || !navigator.onLine) return;
+
+            // Play sound
+            sendSound.currentTime = 0;
+            sendSound.play().catch(e => console.log('Audio play prevented'));
+
+            // User Message
+            appendMessage('user', text);
+            chatInput.value = '';
+            
+            // Show Typing
+            typingIndicator.style.display = 'flex';
+            chatBox.appendChild(typingIndicator);
+            scrollToBottom();
+
+            // Fetch AI Response
+            fetchAIResponse(text);
+        }
+
+        function appendMessage(role, text) {
+            const div = document.createElement('div');
+            div.classList.add('message', role === 'user' ? 'user-msg' : 'ai-msg');
+            div.innerText = text;
+            chatBox.insertBefore(div, typingIndicator);
+            
+            chatHistory.push({ role, text });
+            localStorage.setItem('horu_history', JSON.stringify(chatHistory));
+            scrollToBottom();
+        }
+
+        function scrollToBottom() {
+            setTimeout(() => {
+                chatBox.scrollTop = chatBox.scrollHeight;
+            }, 50);
+        }
+
+        function loadChatHistory() {
+            const storedHistory = localStorage.getItem('horu_history');
+            if (storedHistory) {
+                chatHistory = JSON.parse(storedHistory);
+                chatHistory.forEach(msg => {
+                    const div = document.createElement('div');
+                    div.classList.add('message', msg.role === 'user' ? 'user-msg' : 'ai-msg');
+                    div.innerText = msg.text;
+                    chatBox.appendChild(div);
+                });
+                chatBox.appendChild(typingIndicator);
+            }
+        }
+
+        // --- AI API INTEGRATION ---
+        async function fetchAIResponse(userText) {
+            try {
+                // IMPORTANT: Replace this endpoint and fetch logic with your specific AI provider.
+                // This structure is ready for REST APIs.
+                
+                /* Example generic fetch structure:
+                const response = await fetch('YOUR_API_ENDPOINT_HERE?key=' + API_KEY, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        contents: [{ parts: [{ text: userText }] }]
+                    })
+                });
+                const data = await response.json();
+                const aiReply = data.candidates[0].content.parts[0].text;
+                */
+
+                // Simulated Delay for premium feel until API is connected
+                setTimeout(() => {
+                    typingIndicator.style.display = 'none';
+                    const aiReply = "This is Horu AI. Please connect your API key in the JavaScript to receive real responses!";
+                    appendMessage('ai', aiReply);
+                    speakText(aiReply); // Text-to-speech
+                }, 1500);
+
+            } catch (error) {
+                typingIndicator.style.display = 'none';
+                appendMessage('ai', "Sorry, I couldn't connect to the server.");
+            }
+        }
+
+        // --- VOICE FEATURES (Speech-to-Text) ---
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (SpeechRecognition) {
+            const recognition = new SpeechRecognition();
+            recognition.continuous = false;
+            recognition.interimResults = false;
+            recognition.lang = 'en-US'; // Adjust language as needed
+
+            micBtn.addEventListener('click', () => {
+                if (isRecording) {
+                    recognition.stop();
+                } else {
+                    recognition.start();
+                }
+            });
+
+            recognition.onstart = () => {
+                isRecording = true;
+                micBtn.classList.add('recording');
+            };
+
+            recognition.onresult = (event) => {
+                const transcript = event.results[0][0].transcript;
+                chatInput.value = transcript;
+                sendMessage(); // Auto-send after voice input
+            };
+
+            recognition.onerror = (event) => {
+                console.error('Speech recognition error', event.error);
+                isRecording = false;
+                micBtn.classList.remove('recording');
+            };
+
+            recognition.onend = () => {
+                isRecording = false;
+                micBtn.classList.remove('recording');
+            };
+        } else {
+            micBtn.style.display = 'none'; // Hide if not supported by browser/webview
+        }
+
+        // --- AI VOICE REPLY (Text-to-Speech) ---
+        function speakText(text) {
+            if ('speechSynthesis' in window) {
+                // Stop any ongoing speech
+                window.speechSynthesis.cancel();
+                
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.lang = 'en-US';
+                utterance.rate = 1.0;
+                utterance.pitch = 1.0;
+                
+                // Try to find a premium/natural sounding voice
+                const voices = window.speechSynthesis.getVoices();
+                const preferredVoice = voices.find(v => v.name.includes('Google') || v.name.includes('Natural')) || voices[0];
+                if (preferredVoice) utterance.voice = preferredVoice;
+
+                window.speechSynthesis.speak(utterance);
+            }
+        }
+
+        // Ensure voices are loaded for TTS
+        if ('speechSynthesis' in window) {
+            window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+        }
+    </script>
+</body>
+</html>
